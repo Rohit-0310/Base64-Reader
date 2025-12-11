@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Universal Base64 Viewer</title>
+
+  <style>
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: #eef1f5;
+      padding: 40px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .container {
+      background: #fff;
+      padding: 30px;
+      width: 850px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+      border-radius: 12px;
+    }
+
+    h2 {
+      text-align: center;
+      margin-bottom: 25px;
+      color: #222;
+      font-size: 26px;
+      font-weight: 600;
+    }
+
+    textarea {
+      width: 100%;
+      height: 180px;
+      padding: 12px;
+      font-size: 14px;
+      border: 1px solid #bbb;
+      border-radius: 8px;
+      resize: vertical;
+    }
+
+    #convertButton {
+      padding: 12px 25px;
+      background: #0078ff;
+      color: white;
+      border: none;
+      font-size: 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.25s ease;
+      margin-top: 15px;
+      width: 100%;
+    }
+
+    #convertButton:hover {
+      background: #0064d6;
+    }
+
+    .viewer-area {
+      margin-top: 30px;
+      padding: 20px;
+      background: #fafafa;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      min-height: 350px;
+    }
+
+    iframe, video, img, pre {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid #ccc;
+      margin-top: 10px;
+    }
+
+    pre {
+      padding: 14px;
+      background: #1e1e1e;
+      color: #eee;
+      overflow-x: auto;
+      height: 360px;
+    }
+
+    #downloadLink {
+      display: inline-block;
+      margin-top: 20px;
+      padding: 12px 18px;
+      background: #28a745;
+      color: #fff;
+      border-radius: 8px;
+      text-decoration: none;
+      font-size: 16px;
+      transition: background 0.25s ease;
+    }
+
+    #downloadLink:hover {
+      background: #1e8e3e;
+    }
+  </style>
+</head>
+
+<body>
+<div class="container">
+  <h2>Universal Base64 Viewer</h2>
+
+  <textarea id="base64Input" placeholder="Paste your Base64 string here..."></textarea>
+
+  <button id="convertButton">Convert & View</button>
+
+  <div class="viewer-area">
+    <img id="imageView" style="display:none;" />
+    <video id="videoPlayer" height="360" controls style="display:none"></video>
+    <iframe id="pdfView" height="500" style="display:none"></iframe>
+    <iframe id="docsView" height="500" style="display:none"></iframe>
+    <pre id="textView" style="display:none;"></pre>
+    <a id="downloadLink" href="#" style="display:none;"></a>
+  </div>
+</div>
+
+<script>
+  document.getElementById("convertButton").addEventListener("click", function() {
+    const base64Data = document.getElementById("base64Input").value.trim();
+
+    if (!base64Data) {
+      alert("Please paste a Base64 string.");
+      return;
+    }
+
+    const match = base64Data.match(/^data:(.*?);base64,(.*)$/);
+    if (!match) {
+      alert("Invalid Base64 format. Must start with 'data:[mime];base64,...'");
+      return;
+    }
+
+    const mimeType = match[1];
+    const rawBase64 = match[2];
+
+    // Convert Base64 → Blob
+    const byteChars = atob(rawBase64);
+    const byteNumbers = new Array(byteChars.length);
+    for (let i = 0; i < byteChars.length; i++) {
+      byteNumbers[i] = byteChars.charCodeAt(i);
+    }
+    const byteArray = new Uint8Array(byteNumbers);
+    const blob = new Blob([byteArray], { type: mimeType });
+    const fileUrl = URL.createObjectURL(blob);
+
+    hideAllViewers();
+    renderFile(mimeType, fileUrl);
+  });
+
+  function hideAllViewers() {
+    document.getElementById("videoPlayer").style.display = "none";
+    document.getElementById("imageView").style.display = "none";
+    document.getElementById("pdfView").style.display = "none";
+    document.getElementById("docsView").style.display = "none";
+    document.getElementById("textView").style.display = "none";
+    document.getElementById("downloadLink").style.display = "none";
+  }
+
+  function renderFile(mime, url) {
+    if (mime.startsWith("image/")) {
+      const img = document.getElementById("imageView");
+      img.src = url;
+      img.style.display = "block";
+    } else if (mime.startsWith("video/")) {
+      const video = document.getElementById("videoPlayer");
+      video.src = url;
+      video.style.display = "block";
+    } else if (mime === "application/pdf") {
+      const pdf = document.getElementById("pdfView");
+      pdf.src = url;
+      pdf.style.display = "block";
+    } else if (mime.startsWith("text/")) {
+      fetch(url)
+        .then(r => r.text())
+        .then(text => {
+          const pre = document.getElementById("textView");
+          pre.innerText = text;
+          pre.style.display = "block";
+        });
+    } else {
+      const link = document.getElementById("downloadLink");
+      link.href = url;
+      link.download = "file";
+      link.style.display = "inline-block";
+      link.textContent = `Download File`;
+    }
+  }
+</script>
+</body>
+</html>
